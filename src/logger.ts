@@ -1,10 +1,23 @@
 import { ToolCallOptions } from "ai";
-import { spinner } from "./index";
+import { spinner, getStreaming } from "./index";
+
+function startSpinner() {
+  // Don't start spinner if we're currently streaming text output
+  if (!spinner.isSpinning && !getStreaming()) {
+    spinner.start("Thinking...");
+  }
+}
+
+function stopSpinner() {
+  if (spinner.isSpinning) {
+    spinner.stop();
+  }
+}
 
 export function log(...args: any[]) {
-  spinner.stop();
+  stopSpinner();
   console.log(...args);
-  spinner.start("Thinking...");
+  startSpinner();
 }
 
 export function logToolArgs(
@@ -12,7 +25,7 @@ export function logToolArgs(
   args: any,
   options: ToolCallOptions
 ) {
-  spinner.stop();
+  stopSpinner();
   console.log(`\n┌─ 🔧 Tool: ${toolName}`);
   console.log(`├─ Input: ${JSON.stringify(args, null, 2)}`);
   if (options.experimental_context) {
@@ -24,5 +37,10 @@ export function logToolArgs(
 
 export function logToolResult(result: any) {
   console.log(`└─ Output: ${JSON.stringify(result, null, 2)}\n`);
-  spinner.start("Thinking...");
+  startSpinner();
+}
+
+export function logToolError(error: any) {
+  console.log(`└─ ❌ Error: ${error.message || error}\n`);
+  startSpinner();
 }

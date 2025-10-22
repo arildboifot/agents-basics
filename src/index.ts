@@ -7,6 +7,15 @@ import ora from "ora";
 import { log } from "./logger";
 
 export const spinner = ora();
+let isStreaming = false;
+
+export function setStreaming(value: boolean) {
+  isStreaming = value;
+}
+
+export function getStreaming() {
+  return isStreaming;
+}
 
 async function main() {
   const rl = readline.createInterface({
@@ -23,27 +32,41 @@ async function main() {
   console.log("Interactive prompt loop. Type 'exit' to quit.\n");
 
   while (true) {
-    const userPrompt = await askQuestion("@> ");
+    try {
+      const userPrompt = await askQuestion("@> ");
 
-    if (userPrompt.trim().toLowerCase() === "exit") {
-      console.log("Goodbye!");
-      rl.close();
-      break;
+      if (userPrompt.trim().toLowerCase() === "exit") {
+        console.log("Goodbye!");
+        rl.close();
+        break;
+      }
+
+      if (!userPrompt.trim()) {
+        continue;
+      }
+
+      // Pause readline while processing
+      rl.pause();
+
+      spinner.start("Thinking...");
+
+      const result = await runModel({
+        prompt: userPrompt,
+        maxSteps: 5,
+      });
+
+      // await logFullStream(result);
+      await logTextStream(result);
+
+      // Resume readline for next input
+      rl.resume();
+    } catch (error) {
+      spinner.stop();
+      console.error("\n❌ Error:", error);
+      rl.resume();
+    } finally {
+      spinner.stop();
     }
-
-    if (!userPrompt.trim()) {
-      continue;
-    }
-
-    spinner.start("Thinking...");
-
-    const result = await runModel({
-      prompt: userPrompt,
-      maxSteps: 5,
-    });
-
-    // logFullStream(result);
-    logTextStream(result);
   }
 }
 
@@ -68,15 +91,18 @@ const logFullStream = async (result: StreamTextResult<ToolSet, any>) => {
 
 const logTextStream = async (result: StreamTextResult<ToolSet, any>) => {
   let firstChunk = true;
+  process.stdout.write("\n");
   for await (const textPart of result.textStream) {
     if (firstChunk) {
       spinner.stop();
+      setStreaming(true); // Prevent spinner from restarting during text stream
       process.stdout.write("AI: ");
       firstChunk = false;
     }
     process.stdout.write(textPart);
   }
-  process.stdout.write("\n");
+  setStreaming(false); // Allow spinner again
+  process.stdout.write("\n\n");
 };
 
 main();

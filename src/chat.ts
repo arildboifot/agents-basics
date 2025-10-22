@@ -2,6 +2,7 @@ import { createAnthropic } from "@ai-sdk/anthropic";
 import { generateText, stepCountIs, streamText, ToolSet } from "ai";
 import z from "zod";
 import { calculatorTool, searchTool } from "./simple-tools";
+import { createAgentMemoryTools } from "./memory/agent-memory-tools";
 
 const createModel = () => {
   const anthropic = createAnthropic({});
@@ -9,9 +10,11 @@ const createModel = () => {
 };
 
 const prepareTools = (): ToolSet => {
+  const memoryTools = createAgentMemoryTools(process.env.OPENAI_API_KEY ?? "");
   const availableTools = {
     calculator: calculatorTool,
     search: searchTool,
+    ...memoryTools,
   };
 
   return availableTools;

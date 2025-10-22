@@ -1,14 +1,14 @@
 import { tavily } from "@tavily/core";
 import { tool } from "ai";
 import { z } from "zod";
-import { log, logToolArgs, logToolResult } from "./logger";
+import { log, logToolArgs, logToolResult, logToolError } from "./logger";
 
 export const calculatorTool = tool({
   name: "calculator",
   description: "A tool for calculating numbers",
   inputSchema: z.object({
     num1: z.number(),
-    num2: z.number(),
+    num2: z.number().optional(),
     op: z.enum(["add", "sub", "mul", "div", "sqrt"]),
   }),
   execute: async (args, options) => {
@@ -16,25 +16,30 @@ export const calculatorTool = tool({
 
     logToolArgs("calculator", args, options);
 
-    const fn = () => {
-      switch (op) {
-        case "add":
-          return num1 + num2;
-        case "sub":
-          return num1 - num2;
-        case "mul":
-          return num1 * num2;
-        case "div":
-          return num1 / num2;
-        default:
-          throw new Error(`Invalid operation: ${op}`);
-      }
-    };
+    try {
+      const fn = () => {
+        switch (op) {
+          case "add":
+            return num1 + (num2 ?? 0);
+          case "sub":
+            return num1 - (num2 ?? 0);
+          case "mul":
+            return num1 * (num2 ?? 0);
+          case "div":
+            return num1 / (num2 ?? 0);
+          default:
+            throw new Error(`Operation not implemented: ${op}`);
+        }
+      };
 
-    const result = fn();
+      const result = fn();
 
-    logToolResult(result);
-    return result;
+      logToolResult(result);
+      return result;
+    } catch (error) {
+      logToolError(error);
+      throw error;
+    }
   },
 });
 
