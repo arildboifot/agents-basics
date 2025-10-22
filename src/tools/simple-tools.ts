@@ -1,7 +1,7 @@
 import { tavily } from "@tavily/core";
 import { tool } from "ai";
 import { z } from "zod";
-import { log, logToolArgs, logToolResult, logToolError } from "./logger";
+import { log, logToolArgs, logToolResult, logToolError } from "../logger";
 
 export const calculatorTool = tool({
   name: "calculator",

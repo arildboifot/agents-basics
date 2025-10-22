@@ -1,9 +1,8 @@
-import { createAnthropic } from "@ai-sdk/anthropic";
-import { generateText, StreamTextResult, ToolSet } from "ai";
+import { StreamTextResult, ToolSet } from "ai";
 import "dotenv/config";
-import * as readline from "readline";
-import { runModel } from "./chat";
 import ora from "ora";
+import * as readline from "readline";
+import { initTools, runModel } from "./agent";
 import { log } from "./logger";
 
 export const spinner = ora();
@@ -22,6 +21,8 @@ async function main() {
     input: process.stdin,
     output: process.stdout,
   });
+
+  initTools();
 
   const askQuestion = (query: string): Promise<string> => {
     return new Promise((resolve) => {
@@ -51,6 +52,7 @@ async function main() {
       spinner.start("Thinking...");
 
       const result = await runModel({
+        agentName: "primary",
         prompt: userPrompt,
         maxSteps: 5,
       });

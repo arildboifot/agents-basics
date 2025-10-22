@@ -1,6 +1,6 @@
 import { tool, ToolSet } from "ai";
 import { z } from "zod";
-import { createMemoryApi } from "./agent-memory-api";
+import { createMemoryApi } from "../memory/agent-memory-api";
 import { logToolArgs, logToolResult } from "../logger";
 
 export const createAgentMemoryTools = (openApiKey: string): ToolSet => {
