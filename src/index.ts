@@ -1,4 +1,10 @@
-import { StreamTextResult, ToolSet } from "ai";
+import {
+  convertToModelMessages,
+  ModelMessage,
+  StreamTextResult,
+  ToolSet,
+  UIMessage,
+} from "ai";
 import "dotenv/config";
 import ora from "ora";
 import * as readline from "readline";
@@ -32,6 +38,8 @@ async function main() {
 
   console.log("Interactive prompt loop. Type 'exit' to quit.\n");
 
+  const messages: UIMessage[] = [];
+
   while (true) {
     try {
       const userPrompt = await askQuestion("@> ");
@@ -46,21 +54,28 @@ async function main() {
         continue;
       }
 
-      // Pause readline while processing
       rl.pause();
 
       spinner.start("Thinking...");
 
-      const result = await runModel({
-        agentName: "primary",
-        prompt: userPrompt,
-        maxSteps: 5,
-      });
+      const modelMessages = convertToModelMessages(messages);
+
+      const result = await runModel(
+        {
+          agentName: "primary",
+          prompt: userPrompt,
+          maxSteps: 5,
+        },
+        // [],
+        [...modelMessages, { role: "user", content: userPrompt }],
+        (message) => {
+          messages.push(message);
+        }
+      );
 
       // await logFullStream(result);
       await logTextStream(result);
 
-      // Resume readline for next input
       rl.resume();
     } catch (error) {
       spinner.stop();

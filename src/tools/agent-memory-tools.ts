@@ -41,7 +41,7 @@ export const createAgentMemoryTools = (openApiKey: string): ToolSet => {
       logToolArgs("writeMemory", args, options);
       const result = await memoryApi.write(values);
       logToolResult(result);
-      return await memoryApi.write(values);
+      return result;
     },
   });
 
@@ -59,7 +59,7 @@ export const createAgentMemoryTools = (openApiKey: string): ToolSet => {
       logToolArgs("readMemory", args, options);
       const result = await memoryApi.read(keys);
       logToolResult(result);
-      return await memoryApi.read(keys);
+      return result;
     },
   });
 

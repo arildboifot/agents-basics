@@ -1,9 +1,19 @@
 import { createAnthropic } from "@ai-sdk/anthropic";
-import { generateText, stepCountIs, streamText, tool, ToolSet } from "ai";
+import {
+  generateText,
+  ModelMessage,
+  stepCountIs,
+  StepResult,
+  streamText,
+  tool,
+  ToolSet,
+  UIMessage,
+} from "ai";
 import z from "zod";
 import { calculatorTool, searchTool } from "./tools/simple-tools";
 import { createAgentMemoryTools } from "./tools/agent-memory-tools";
 import { logToolArgs, logToolResult } from "./logger";
+import { convertStepResultToUIMessage } from "./utils";
 
 const createModel = () => {
   const anthropic = createAnthropic({});
@@ -40,15 +50,26 @@ export const initTools = () => {
 
 let tools: ToolSet = {};
 
-export const runModel = async (args: z.infer<typeof RunModelSchema>) => {
+export const runModel = async (
+  args: z.infer<typeof RunModelSchema>,
+  messages: ModelMessage[],
+  onStepMessage: (message: UIMessage) => void
+) => {
   const { agentName, prompt, enabledTools, maxSteps, context } = args;
+
+  const input = messages.length > 0 ? { messages } : { prompt };
 
   const result = await streamText({
     model: createModel(),
-    prompt: prompt,
+    ...input,
     tools,
-    system: "You are a helpful assistant",
+    system: `You are a helpful assistant`,
     stopWhen: maxSteps ? stepCountIs(maxSteps) : undefined,
+    onStepFinish: (step) => {
+      const uiMessage = convertStepResultToUIMessage(step);
+
+      onStepMessage(uiMessage);
+    },
     prepareStep: async (step) => {
       if (!enabledTools) {
         return step;
